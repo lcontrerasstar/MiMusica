@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.EditText
 // Importación de Spinner para seleccionar el tipo de búsqueda
 import android.widget.Spinner
+import android.widget.TextView
 // Importación de Toast para mostrar mensajes breves en pantalla
 import android.widget.Toast
 // Importación para habilitar diseño de borde a borde (edge-to-edge)
@@ -21,6 +22,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 // Importación de WindowInsetsCompat para obtener el tamaño de las barras del sistema
 import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import org.json.JSONObject
+import java.net.URL
+import java.net.URLEncoder
 
 // Actividad que permite buscar canciones o ir a agregar una nueva manualmente
 class BuscarActivity : AppCompatActivity() {
@@ -41,6 +47,9 @@ class BuscarActivity : AppCompatActivity() {
             // Devuelve los insets procesados
             insets
         }
+
+        val rvResultados = findViewById<RecyclerView>(R.id.rvResultadoBuscar)
+        rvResultados.layoutManager= LinearLayoutManager(this)
     }
 
     // Se ejecuta al pulsar el botón Buscar
@@ -64,8 +73,25 @@ class BuscarActivity : AppCompatActivity() {
             return
         }
 
-        // Muestra un mensaje temporal con el tipo y el texto buscado
-        Toast.makeText(this, "$tipo: $busqueda", Toast.LENGTH_SHORT).show()
+        val atributo = if(tipo=="Por artista") "artistTerm" else "songTerm"
+        val termino = URLEncoder.encode(busqueda,"UTF-8")
+        val direccion = getString(R.string.itunes_busqueda,termino,atributo)
+
+        Thread{
+            try {
+                val texto = URL(direccion).readText()
+                val resultados=leerResultados(texto)
+                runOnUiThread{
+                    mostrarResultados(resultados)
+                }
+            }catch (e: Exception){
+                runOnUiThread {
+                    Toast.makeText(this, "No se pudo buscar: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+
+
     }
 
     // Se ejecuta al pulsar el botón para agregar una nueva canción manualmente
@@ -76,5 +102,39 @@ class BuscarActivity : AppCompatActivity() {
         startActivity(intent)
         // Cierra BuscarActivity para no dejarla en el historial al volver
         finish()
+    }
+
+    fun leerResultados(texto: String): List<Resultado>
+    {
+        val resultados= mutableListOf<Resultado>()
+        val json = JSONObject(texto)
+        val lista= json.getJSONArray("results")
+
+        for (i in 0 until lista.length())
+        {
+            val item = lista.getJSONObject(i)
+            val resultado= Resultado(
+                item.getLong("trackId"),
+                item.getString("trackName"),
+                item.getString("artistName"),
+                item.optString("primaryGenreName", "")
+            )
+            resultados.add(resultado)
+        }
+        return resultados
+    }
+
+    fun mostrarResultados(resultados:List<Resultado>)
+    {
+        val txtResultados= findViewById<TextView>(R.id.txtResultadosBuscar)
+        val rvResultados= findViewById<RecyclerView>(R.id.rvResultadoBuscar)
+
+        txtResultados.text = "Resultados (${resultados.size})"
+        rvResultados.adapter = ResultadoAdapter(resultados)
+
+        if(resultados.isEmpty())
+        {
+            Toast.makeText(this, "No hay canciones con ese nombre", Toast.LENGTH_SHORT).show()
+        }
     }
 }

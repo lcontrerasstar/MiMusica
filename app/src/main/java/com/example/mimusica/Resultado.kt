@@ -1,4 +1,8 @@
 package com.example.mimusica
 
-class Resultado {
-}
+data class Resultado (
+    val trackId: Long,
+    val titulo: String,
+    val artista: String,
+    val genero: String
+)

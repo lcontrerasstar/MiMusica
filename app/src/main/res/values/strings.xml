@@ -73,4 +73,10 @@
     <string name="nueva_genero">Género</string>
     <string name="nueva_guardar">Guardar</string>
     <string name="nueva_cancelar">Cancelar</string>
+
+    <!-- Resultados de iTunes -->
+    <string name="resultado_guardar">+</string>
+
+    <!-- API de iTunes -->
+    <string name="itunes_busqueda" translatable="false">https://itunes.apple.com/search?term=%1$s&amp;entity=song&amp;country=CL&amp;limit=20&amp;attribute=%2$s</string>
 </resources>

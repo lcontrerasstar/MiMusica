@@ -15,6 +15,8 @@ import android.widget.Button
 import android.widget.TextView
 // Importación de RecyclerView para crear el adaptador y su ViewHolder
 import androidx.recyclerview.widget.RecyclerView
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 
 // Adaptador que conecta la lista de objetos Cancion con el RecyclerView
 class CancionAdapter(private val canciones: List<Cancion>) :
@@ -63,6 +65,14 @@ class CancionAdapter(private val canciones: List<Cancion>) :
             cancion.veces = cancion.veces + 1
             // Actualiza el texto mostrado en la fila con el nuevo valor
             holder.txtVeces.text = "Escuchada ${cancion.veces} veces"
+
+            val uid = FirebaseAuth.getInstance().currentUser!!.uid
+            val db = FirebaseFirestore.getInstance()
+
+            db.collection("usuarios").document(uid).collection("canciones")
+                .document(cancion.id)
+                .update("veces", cancion.veces)
+
         }
 
         // Configura la acción al tocar cualquier parte de la fila
@@ -71,6 +81,7 @@ class CancionAdapter(private val canciones: List<Cancion>) :
             val contexto = holder.itemView.context
             // Crea un Intent para abrir DetalleActivity
             val intent = Intent(contexto, DetalleActivity::class.java)
+            intent.putExtra("id",cancion.id)
             // Envía el título de la canción como extra
             intent.putExtra("cancion", cancion.titulo)
             // Envía el artista como extra

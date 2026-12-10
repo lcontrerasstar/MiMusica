@@ -17,6 +17,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 // Importación de WindowInsetsCompat para obtener el tamaño de las barras del sistema
 import androidx.core.view.WindowInsetsCompat
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 
 // Actividad que muestra el detalle completo de una canción seleccionada
 class DetalleActivity : AppCompatActivity() {
@@ -68,10 +70,26 @@ class DetalleActivity : AppCompatActivity() {
 
     // Se ejecuta al pulsar el botón Eliminar
     fun btnEliminarOnClick(view: View) {
-        // Muestra un mensaje confirmando la eliminación
-        Toast.makeText(this, "Canción eliminada", Toast.LENGTH_SHORT).show()
-        // Cierra la pantalla actual y vuelve a la lista
-        finish()
+        val id = intent.getStringExtra("id")!!
+        val uid = FirebaseAuth.getInstance().currentUser!!.uid
+        val db = FirebaseFirestore.getInstance()
+        db.collection("usuarios").document(uid).collection("canciones")
+            .document(id)
+            .delete()
+            .addOnCompleteListener (this) {entregado->
+                if(entregado.isSuccessful)
+                {
+                    // Muestra un mensaje confirmando la eliminación
+                    Toast.makeText(this, "Canción eliminada con éxito", Toast.LENGTH_LONG).show()
+                    // Cierra la pantalla actual y vuelve a la lista
+                    finish()
+                }else
+                {
+                    Toast.makeText(this, "No se pudo eliminar: ${entregado.exception?.message}", Toast.LENGTH_LONG).show()
+                }
+
+            }
+
     }
 
     // Se ejecuta al pulsar el botón Volver
